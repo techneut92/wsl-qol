@@ -7,7 +7,12 @@
 # ecosystem — the others are nice-to-have for terminal use.
 #
 # Distribution:
-#   debian-like  — `wslu` is in main; straight apt install.
+#   debian-like  — Debian + Ubuntu ≤24.04 ship `wslu` in universe; apt
+#                  install. Ubuntu 26.04 (resolute) dropped wslu from
+#                  the archive entirely (replaced by ubuntu-wsl /
+#                  wsl-setup metapackages, neither of which ship
+#                  wslview) — probe apt-cache and fall through to the
+#                  shim when the package isn't available.
 #   fedora-like  — wslutilities/wslu COPR lags behind Fedora releases
 #                  (e.g. no fedora-44 chroot built as of 2026-05).
 #                  Ship a minimal /usr/local/bin/wslview shim that
@@ -43,8 +48,16 @@ install_wslu() {
 
   case "$DISTRO_FAMILY" in
     debian-like)
-      ui_spin "Install wslu (apt)" \
-        sudo apt-get install -y -qq wslu
+      # Ubuntu 26.04+ dropped wslu from the archive — probe before
+      # invoking apt so we can fall through to the shim instead of
+      # surfacing a confusing "Unable to locate package" failure.
+      if apt-cache show wslu >/dev/null 2>&1; then
+        ui_spin "Install wslu (apt)" \
+          sudo apt-get install -y -qq wslu
+      else
+        ui_detail "wslu not in apt archive (dropped in Ubuntu 26.04+)"
+        _install_wslview_shim
+      fi
       ;;
     fedora-like)
       _install_wslview_shim
