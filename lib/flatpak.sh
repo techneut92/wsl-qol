@@ -94,10 +94,33 @@ install_wslg_flatpak_sync() {
     sudo install -m 755 \
       "$PROJECT_ROOT/extras/wslg-flatpak-sync/wsl-flatpak-wslg-sync" \
       /usr/local/bin/wsl-flatpak-wslg-sync
+  # The NOPASSWD rule has to target whichever group the WSL image's
+  # default user is in — `wheel` on fedora-like, `sudo` on debian-like.
+  # Substitute the placeholder at install time so the template stays
+  # single-source. Render to a temp file before `install`'ing: coreutils
+  # install bails on a pipe source ("No such file or directory") because
+  # it stats the source before copying.
+  local admin_group
+  case "$DISTRO_FAMILY" in
+    debian-like) admin_group=sudo  ;;
+    *)           admin_group=wheel ;;
+  esac
+  local sudoers_tmp
+  sudoers_tmp=$(mktemp)
+  sed "s/__ADMIN_GROUP__/$admin_group/" \
+    "$PROJECT_ROOT/extras/wslg-flatpak-sync/sudoers.wsl-flatpak-wslg-sync" \
+    >"$sudoers_tmp"
+  # Validate before promoting — a bad sudoers drop-in locks every user
+  # out of sudo until somebody can pry it back open as root.
+  if ! visudo -cf "$sudoers_tmp" >/dev/null 2>&1; then
+    rm -f "$sudoers_tmp"
+    ui_err "Install /etc/sudoers.d/wsl-flatpak-wslg-sync"
+    ui_detail "rendered sudoers failed visudo -cf — refusing to install"
+    return 1
+  fi
   ui_spin "Install /etc/sudoers.d/wsl-flatpak-wslg-sync" \
-    sudo install -m 440 \
-      "$PROJECT_ROOT/extras/wslg-flatpak-sync/sudoers.wsl-flatpak-wslg-sync" \
-      /etc/sudoers.d/wsl-flatpak-wslg-sync
+    sudo install -m 440 "$sudoers_tmp" /etc/sudoers.d/wsl-flatpak-wslg-sync
+  rm -f "$sudoers_tmp"
 
   install -d -m 755 "$SYSTEMD_USER_DIR"
 
