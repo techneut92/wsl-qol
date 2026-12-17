@@ -1,5 +1,7 @@
 # Allow the local user to run the WSLg flatpak sync script without a
-# password. Scoped to the one binary path; no shell access escalation.
+# password. Any process of that user can start it as root, so the script
+# treats its argument and everything under the user's home as untrusted
+# and only syncs the calling user.
 # Installed at /etc/sudoers.d/wsl-flatpak-wslg-sync (mode 440).
 #
 # The admin-group placeholder on the rule line is filled in by

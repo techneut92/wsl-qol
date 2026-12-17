@@ -12,7 +12,8 @@ Fedora-/Debian-like WSL2 distro to get:
   `flatpak install --user` something, a systemd `.path` watcher trips
   and a sync script mirrors the new app's `.desktop` and icons into
   `/usr/share` so WSLg's Start-Menu publisher picks them up. Survives
-  uninstalls (manifest-tracked).
+  uninstalls (manifest-tracked). Files that come from a distro package
+  are never overwritten or removed.
 
 - **Theme sync between Windows and Linux toolkits** — a 1-minute
   systemd `.timer` reads
